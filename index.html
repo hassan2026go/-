@@ -119,30 +119,29 @@ function vault(F){
   c.append(el('b',e.n),d,row);F.append(c);
  }
 }
-let token='';
-const h=new URLSearchParams(location.hash.slice(1));
-if(h.get('access_token')){token=h.get('access_token');history.replaceState(null,'',location.pathname)}
-async function api(url,o={}){const r=await fetch(url,{...o,headers:{Authorization:'Bearer '+token,...o.headers}});if(!r.ok)throw Error(r.status);return r}
+let token=localStorage.getItem('mudawana_token')||'';
+let accountEmail=localStorage.getItem('mudawana_email')||'';
+async function api(url,o={}){const r=await fetch('/api'+url,{...o,headers:{...(token?{Authorization:'Bearer '+token}:{}),...o.headers}});let data;if((r.headers.get('content-type')||'').includes('json'))data=await r.json();else data=await r.arrayBuffer();if(!r.ok)throw Error(data?.error||'فشلت العملية');return data}
 function cloud(F){
- F.append(el('b','النسخ السحابي (Google Drive)'));
- if(window.claude){F.append(el('div','يعمل في النسخة المستضافة فقط.','card'));}
- field(F,'معرّف العميل (Client ID)','cid');
- const r=el('div','','row');
- const need=fn=>async()=>{if(!pass)return say('افتح الخزنة أولاً.');try{say('جارٍ العمل…');await fn()}catch(e){say('فشلت العملية. تأكد من الاتصال وسجّل الدخول من جديد، ومن الكلمة الرئيسية.')}};
- r.append(btn('الدخول بحساب Google',()=>{if(!P.cid)return say('ضع معرّف العميل أولاً.');location.href='https://accounts.google.com/o/oauth2/v2/auth?'+new URLSearchParams({client_id:P.cid.trim(),redirect_uri:location.origin+location.pathname,response_type:'token',scope:'https://www.googleapis.com/auth/drive.file'})}),
- btn('رفع نسخة مشفرة',need(async()=>{
-  const body=await seal(await dump(),pass);
-  const a=await api('https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:'mudawana-'+new Date().toISOString().slice(0,16)+'.mdn'})});
-  await api(a.headers.get('Location'),{method:'PUT',body});say('رُفعت النسخة إلى Drive');
- }),'main'),
- btn('استعادة آخر نسخة',need(async()=>{
-  const l=await(await api('https://www.googleapis.com/drive/v3/files?orderBy=createdTime%20desc&q='+encodeURIComponent("name contains 'mudawana-' and trashed=false"))).json();
-  if(!l.files[0])return say('لا توجد نسخ.');
-  await load(await unseal(await(await api('https://www.googleapis.com/drive/v3/files/'+l.files[0].id+'?alt=media')).arrayBuffer(),pass));
- })),
- btn('تنزيل نسخة مشفرة',need(async()=>{await save('mudawana.mdn',await seal(await dump(),pass));say('')})),
- picker('استعادة من ملف مشفر','.mdn',([f])=>need(async()=>load(await unseal(await f.arrayBuffer(),pass)))()));
- F.append(r);
+ F.append(el('b','الحساب العائلي والتخزين السحابي'));
+ const status=el('div',token?'مسجل الدخول: '+accountEmail:'لم تسجل الدخول بعد.','card');F.append(status);
+ const email=el('input');email.type='email';email.placeholder='البريد الإلكتروني';email.autocomplete='email';email.value=accountEmail;
+ const pw=el('input');pw.type='password';pw.placeholder='كلمة المرور (10 أحرف على الأقل)';pw.autocomplete='current-password';
+ const code=el('input');code.inputMode='numeric';code.placeholder='رمز التحقق المرسل إلى بريدك';
+ const row=el('div','','row');
+ const act=async fn=>{try{say('جارٍ التنفيذ…');await fn();}catch(e){say(e.message||'تعذرت العملية.');}};
+ const logged=!!token;
+ if(!logged){
+  F.append(email,pw);
+  row.append(btn('تسجيل الدخول',()=>act(async()=>{const d=await api('/auth/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email:email.value,password:pw.value})});token=d.token;accountEmail=d.email;localStorage.setItem('mudawana_token',token);localStorage.setItem('mudawana_email',accountEmail);say('تم تسجيل الدخول.');draw()}),'main'));
+  row.append(btn('إنشاء حساب',()=>act(async()=>{const d=await api('/auth/register',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email:email.value,password:pw.value})});say(d.message+' أدخل الرمز أدناه.');F.append(code,btn('تأكيد البريد',()=>act(async()=>{const v=await api('/auth/verify',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email:email.value,code:code.value})});token=v.token;accountEmail=v.email;localStorage.setItem('mudawana_token',token);localStorage.setItem('mudawana_email',accountEmail);say('تم تأكيد البريد وتسجيل الدخول.');draw()}),'main'))}),'main'));
+  row.append(btn('نسيت كلمة المرور',()=>act(async()=>{await api('/auth/forgot',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email:email.value})});say('إذا كان البريد مسجلاً فستصلك رسالة. أدخل الرمز ثم استخدم إعادة تعيين كلمة المرور.');F.append(code);const np=el('input');np.type='password';np.placeholder='كلمة المرور الجديدة';F.append(np,btn('إعادة تعيين كلمة المرور',()=>act(async()=>{const d=await api('/auth/reset',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email:email.value,code:code.value,password:np.value})});say(d.message)}),'main'))})));
+ }else{
+  row.append(btn('تسجيل الخروج',()=>{token='';accountEmail='';localStorage.removeItem('mudawana_token');localStorage.removeItem('mudawana_email');say('تم تسجيل الخروج.');draw()}));
+  row.append(btn('رفع نسخة الخزنة المشفرة',()=>act(async()=>{if(!pass)return say('افتح الخزنة أولاً حتى نستخدم كلمتها في تشفير النسخة.');const blob=await seal(await dump(),pass);if(blob.size>100*1024*1024)return say('النسخة كبيرة جداً لرفعها دفعة واحدة. سنعالج ملفات R2 كل ملف على حدة في مرحلة التخزين.');await api('/backup',{method:'PUT',headers:{'content-type':'application/octet-stream'},body:blob});say('تم رفع النسخة المشفرة إلى حسابك السحابي.')}),'main'));
+  row.append(btn('استعادة النسخة السحابية',()=>act(async()=>{if(!pass)return say('افتح الخزنة أولاً وأدخل كلمتها الرئيسية.');const blob=await api('/backup');await load(await unseal(blob,pass));say('تمت استعادة النسخة السحابية.')})));
+ }
+ F.append(row,el('small','النسخة الاحتياطية مشفرة على جهازك قبل رفعها. بيانات كل حساب معزولة عن الحسابات الأخرى.'));
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&secrets){secrets=null;pass='';if(tab==='vault')draw()}});
 
