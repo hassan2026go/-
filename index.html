@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>مدونة</title>
+<meta name="claude:search" content="مدونة: مفكرة عربية فيها تقويم ومذكرات وصور وملفات وأرشيف وسلة محذوفات مع بحث ونسخ احتياطي. Arabic notes and calendar app.">
+<link rel="manifest" href="manifest.json">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700;800&display=swap');
+:root{--bg:#eef3fb;--card:#fff;--ink:#12213d;--dim:#5b6b8a;--line:#cfdaf0;--blue:#1f5fd1;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0d1628;--card:#17233c;--ink:#e8eefc;--dim:#9aabd0;--line:#2b3b60;--blue:#5b93f5;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#0d1628;--card:#17233c;--ink:#e8eefc;--dim:#9aabd0;--line:#2b3b60;--blue:#5b93f5;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Tajawal,sans-serif}
+main{max-width:640px;margin:auto;padding:12px}
+header{display:flex;gap:10px;align-items:center}h1{margin:0;font-size:28px;font-weight:800}
+.wrap{display:grid;grid-template-columns:96px minmax(0,1fr);gap:10px;margin-top:10px;align-items:start}nav{display:flex;flex-direction:column;gap:6px;position:sticky;top:8px}nav button{padding:8px 4px;font-size:14px;line-height:1.3}nav span{display:block;font-size:22px}.av{width:48px;height:48px;border-radius:50%;object-fit:cover;margin-inline-start:auto;border:2px solid var(--blue)}.big{width:110px;height:110px;display:block;margin:auto}.card{box-shadow:0 3px 10px #1f5fd118}button:active{transform:scale(.96)}label{display:block}
+button,input,textarea,select,.btn{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:7px 12px}
+button,.btn{cursor:pointer;white-space:nowrap}.on,.main{background:var(--blue);color:#fff;border-color:var(--blue)}
+input:not([type=file]),textarea{width:100%;margin:4px 0}textarea{min-height:100px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;margin:8px 0;overflow-wrap:anywhere;white-space:pre-wrap}
+.card img{max-width:100%;border-radius:8px;display:block}.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px;white-space:normal}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+.cal button{padding:6px 0}.cal .has{border-bottom:4px solid var(--blue)}small{color:var(--dim)}
+</style>
+</head>
+<body>
+<main>
+<header>
+<svg width="48" height="48" viewBox="0 0 100 100" role="img" aria-label="مكعب أزرق"><path d="M50 4 93 27 50 50 7 27Z" fill="#6ea8ff"/><path d="M7 27 50 50V96L7 73Z" fill="#1f5fd1"/><path d="M93 27 50 50V96L93 73Z" fill="#123f99"/><g fill="#fff" font-size="22" font-weight="700" text-anchor="middle"><text x="50" y="34">✎</text><text x="28" y="68">ض</text><text x="72" y="68">@#</text></g></svg>
+<div><h1>مدونة</h1><small id="hi"></small></div><img id="av" class="av" alt="صورتي" hidden>
+</header>
+<p style="text-align:center;margin:6px 0" dir="ltr"><b>☆Yasser-ALhussen☆</b><br><small>☆kalimat2026go@gmail.com☆</small></p>
+<input id="q" type="search" placeholder="ابحث في كل شيء…">
+<div class="wrap"><nav id="nav"></nav><div>
+<p id="msg" role="status"></p>
+<div id="form"></div>
+<div id="list"></div>
+</div></div>
+</main>
+<script>
+const $=i=>document.getElementById(i);
+const tabs={cal:'التقويم',note:'المذكرات',file:'الملفات',img:'الصور',doc:'إنشاء ملف',arc:'الأرشيف',bin:'السلة',me:'ملفي',set:'الإعدادات',vault:'الخزنة',about:'حول'};
+const icons={vault:'🔐',about:'ℹ️',cal:'📅',note:'📝',file:'📁',img:'🖼️',doc:'📄',arc:'🗄️',bin:'🗑️',me:'👤',set:'⚙️'};
+let P={};try{P=JSON.parse(localStorage.getItem('prefs'))||{}}catch(e){}
+function apply(){const d=document.documentElement;if(P.theme)d.dataset.theme=P.theme;else delete d.dataset.theme;if(P.color)d.style.setProperty('--blue',P.color);d.style.fontSize=(P.size||16)+'px';document.body.style.fontSize='1rem';$('hi').textContent=P.name?'أهلاً '+P.name:'';const a=$('av');a.hidden=!P.photo;if(P.photo)a.src=P.photo}
+function keep(){try{localStorage.setItem('prefs',JSON.stringify(P))}catch(e){say('تعذر حفظ الإعدادات.')}apply()}
+async function photo(f){try{const i=await createImageBitmap(f),c=document.createElement('canvas'),m=Math.min(i.width,i.height);c.width=c.height=256;c.getContext('2d').drawImage(i,(i.width-m)/2,(i.height-m)/2,m,m,0,0,256,256);P.photo=c.toDataURL('image/jpeg',.85);keep();draw()}catch(e){say('تعذر قراءة الصورة.')}}
+function field(F,label,key,tag){const l=el('label',label),i=el(tag||'input');i.value=P[key]||'';i.oninput=()=>{P[key]=i.value;keep()};l.append(i);F.append(l)}
+function choose(F,label,key,opts){const l=el('label',label+' '),s=el('select');opts.forEach(([v,n])=>{const o=el('option',n);o.value=v;s.append(o)});s.value=P[key]||opts[0][0];s.onchange=()=>{P[key]=s.value;keep()};l.append(s);F.append(l)}
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+let tab='cal',day=iso(new Date()),month=new Date(),edit=null,items=[],db,days=30,dl=null;
+try{days=+(localStorage.getItem('days')??30)}catch(e){}
+if(window.claude?.use)claude.use('downloads').then(d=>dl=d);
+
+const say=t=>{$('msg').textContent=t};
+const tx=(mode,fn)=>new Promise((ok,no)=>{if(!db)return ok();const t=db.transaction('i',mode),r=fn(t.objectStore('i'));t.oncomplete=()=>ok(r.result);t.onerror=t.onabort=()=>no(t.error)});
+async function put(x){try{await tx('readwrite',s=>s.put(x));if(!items.includes(x))items.push(x);return true}catch(e){say('تعذر الحفظ، قد تكون المساحة ممتلئة.');return false}}
+async function del(x){await tx('readwrite',s=>s.delete(x.id));items=items.filter(y=>y!==x)}
+const make=(type,o)=>({id:Date.now()+'-'+Math.random().toString(36).slice(2),type,title:'',body:'',date:iso(new Date()),...o});
+
+async function save(name,blob){
+ try{
+  if(dl)await dl.save({filename:name,data:blob});
+  else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click()}
+ }catch(e){say('لم يتم التصدير (أُلغي أو نوع الملف غير مسموح).')}
+}
+function el(tag,text,cls){const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e}
+function btn(text,fn,cls){const b=el('button',text,cls);b.onclick=fn;return b}
+function sure(text,fn){let armed=false;const b=btn(text,async()=>{if(!armed){armed=true;b.textContent='اضغط للتأكيد';return}await fn();draw()});return b}
+
+async function addFiles(files,type){
+ for(const f of files)await put(make(type,{title:f.name,blob:f,date:iso(new Date())}));
+ draw();
+}
+function picker(label,accept,fn){const l=el('label',label,'btn'),i=el('input');i.type='file';i.multiple=true;i.accept=accept;i.hidden=true;i.onchange=()=>fn([...i.files]);l.append(i);return l}
+
+
+const enc=new TextEncoder(),dec=new TextDecoder();
+let pass='',secrets=null;
+const b64=u=>{let t='';for(let i=0;i<u.length;i+=32768)t+=String.fromCharCode(...u.subarray(i,i+32768));return btoa(t)};
+const un=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
+async function key(pw,salt){const k=await crypto.subtle.importKey('raw',enc.encode(pw),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:600000,hash:'SHA-256'},k,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+async function seal(text,pw){const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));return new Blob([salt,iv,await crypto.subtle.encrypt({name:'AES-GCM',iv},await key(pw,salt),enc.encode(text))])}
+async function unseal(buf,pw){const u=new Uint8Array(buf);return dec.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:u.slice(16,28)},await key(pw,u.slice(0,16)),u.slice(28)))}
+async function dump(){const out=await Promise.all(items.map(async x=>x.blob?{...x,blob:await new Promise(ok=>{const f=new FileReader();f.onload=()=>ok(f.result);f.readAsDataURL(x.blob)})}:x));return JSON.stringify([...out,{type:'prefs',data:P}])}
+async function load(text){
+ for(const x of JSON.parse(text)){
+  if(x.type==='prefs'){P=x.data||{};keep();continue}
+  if(!x.id||!tabs[x.type])continue;
+  if(typeof x.blob==='string'){const [h,d]=x.blob.split(',');x.blob=new Blob([un(d)],{type:h.slice(5).split(';')[0]})}
+  items=items.filter(y=>y.id!==x.id);await put(x);
+ }
+ secrets=null;pass='';say('تمت الاستعادة');draw();
+}
+async function store(){const u=new Uint8Array(await(await seal(JSON.stringify(secrets),pass)).arrayBuffer());items=items.filter(x=>x.id!=='vault');return put({...make('vault',{date:''}),id:'vault',data:b64(u)})}
+const TEMPLATE='التطبيق: \nالمستودع (GitHub): \nرابط المستودع: \nرابط التطبيق: \nالبريد الإلكتروني: \nكلمة سر الدخول: \nالحساب (مثل Supabase): \n  الاسم: \n  البريد: \n  كلمة السر: \nالمفاتيح: \nملف ZIP المرتبط: \nشرح: ';
+function vault(F){
+ const v=items.find(x=>x.id==='vault');
+ if(!secrets){
+  const i=el('input');i.type='password';i.placeholder=v?'الكلمة الرئيسية':'أنشئ كلمة رئيسية (12 حرفاً على الأقل)';
+  const j=el('input');j.type='password';j.placeholder='أعد كتابتها';
+  F.append(i);if(!v)F.append(j);
+  F.append(btn('فتح الخزنة',async()=>{
+   if(!v&&(i.value.length<12||i.value!==j.value))return say('12 حرفاً على الأقل ومتطابقة.');
+   try{say('جارٍ الفتح…');secrets=v?JSON.parse(await unseal(un(v.data),i.value)):[];pass=i.value;if(!v)await store();say('');draw()}catch(e){say('الكلمة غير صحيحة.')}
+  },'main'));return;
+ }
+ const n=el('input'),t=el('textarea');n.placeholder='اسم المشروع أو التطبيق';t.value=TEMPLATE;t.dir='auto';t.style.minHeight='280px';
+ let cur=null;
+ F.append(btn('قفل الخزنة',()=>{secrets=null;pass='';draw()}),n,t,btn('حفظ',async()=>{
+  if(!n.value.trim())return say('اكتب اسم المشروع.');
+  const e={n:n.value.trim(),t:t.value};if(cur)secrets[secrets.indexOf(cur)]=e;else secrets.push(e);
+  await store();say('حُفظ مشفراً');draw();
+ },'main'));
+ for(const e of secrets){
+  const c=el('div','','card'),d=el('div','••••••'),row=el('div','','row');d.dir='auto';
+  row.append(btn('إظهار/إخفاء',()=>{d.textContent=d.textContent==='••••••'?e.t:'••••••'}),btn('نسخ',()=>navigator.clipboard.writeText(e.t).then(()=>say('تم النسخ'))),btn('تعديل',()=>{cur=e;n.value=e.n;t.value=e.t;scrollTo(0,0)}),sure('حذف',async()=>{secrets.splice(secrets.indexOf(e),1);await store()}));
+  c.append(el('b',e.n),d,row);F.append(c);
+ }
+}
+let token='';
+const h=new URLSearchParams(location.hash.slice(1));
+if(h.get('access_token')){token=h.get('access_token');history.replaceState(null,'',location.pathname)}
+async function api(url,o={}){const r=await fetch(url,{...o,headers:{Authorization:'Bearer '+token,...o.headers}});if(!r.ok)throw Error(r.status);return r}
+function cloud(F){
+ F.append(el('b','النسخ السحابي (Google Drive)'));
+ if(window.claude){F.append(el('div','يعمل في النسخة المستضافة فقط.','card'));}
+ field(F,'معرّف العميل (Client ID)','cid');
+ const r=el('div','','row');
+ const need=fn=>async()=>{if(!pass)return say('افتح الخزنة أولاً.');try{say('جارٍ العمل…');await fn()}catch(e){say('فشلت العملية. تأكد من الاتصال وسجّل الدخول من جديد، ومن الكلمة الرئيسية.')}};
+ r.append(btn('الدخول بحساب Google',()=>{if(!P.cid)return say('ضع معرّف العميل أولاً.');location.href='https://accounts.google.com/o/oauth2/v2/auth?'+new URLSearchParams({client_id:P.cid.trim(),redirect_uri:location.origin+location.pathname,response_type:'token',scope:'https://www.googleapis.com/auth/drive.file'})}),
+ btn('رفع نسخة مشفرة',need(async()=>{
+  const body=await seal(await dump(),pass);
+  const a=await api('https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:'mudawana-'+new Date().toISOString().slice(0,16)+'.mdn'})});
+  await api(a.headers.get('Location'),{method:'PUT',body});say('رُفعت النسخة إلى Drive');
+ }),'main'),
+ btn('استعادة آخر نسخة',need(async()=>{
+  const l=await(await api('https://www.googleapis.com/drive/v3/files?orderBy=createdTime%20desc&q='+encodeURIComponent("name contains 'mudawana-' and trashed=false"))).json();
+  if(!l.files[0])return say('لا توجد نسخ.');
+  await load(await unseal(await(await api('https://www.googleapis.com/drive/v3/files/'+l.files[0].id+'?alt=media')).arrayBuffer(),pass));
+ })),
+ btn('تنزيل نسخة مشفرة',need(async()=>{await save('mudawana.mdn',await seal(await dump(),pass));say('')})),
+ picker('استعادة من ملف مشفر','.mdn',([f])=>need(async()=>load(await unseal(await f.arrayBuffer(),pass)))()));
+ F.append(r);
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&secrets){secrets=null;pass='';if(tab==='vault')draw()}});
+
+function form(){
+ const F=$('form');F.textContent='';
+ if(tab==='vault'){vault(F);return}
+ if(tab==='about'){F.append(el('div','مدونة: مفكرة وخزنة شخصية.\nإعداد: ☆Yasser-ALhussen☆\n☆kalimat2026go@gmail.com☆\n\nالخزنة والنسخ السحابية مشفرة بكلمتك الرئيسية، ولا يمكن استعادتها إن نسيتها.','card'));return}
+ if(tab==='me'){const i=el('img','','big av');if(P.photo){i.src=P.photo;i.alt='صورتي';F.append(i)}F.append(picker('اختر صورة','image/*',f=>photo(f[0])));field(F,'الاسم','name');field(F,'البريد (للعرض فقط)','mail');field(F,'نبذة','bio','textarea');F.append(el('small','عدد عناصرك: '+items.filter(x=>!x.deleted&&x.id!=='vault').length));return}
+ if(tab==='set'){choose(F,'المظهر','theme',[['','تلقائي'],['light','فاتح'],['dark','داكن']]);choose(F,'اللون','color',[['#1f5fd1','أزرق'],['#0f7b6c','أخضر'],['#7a3fc4','بنفسجي'],['#b83266','وردي']]);choose(F,'حجم الخط','size',[['16','عادي'],['18','كبير'],['20','أكبر']]);cloud(F);return}
+ if(tab==='cal'){
+  const y=month.getFullYear(),m=month.getMonth(),head=el('div','','row'),g=el('div','','cal');
+  head.append(btn('السابق',()=>{month=new Date(y,m-1,1);draw()}),el('b',month.toLocaleDateString('ar',{month:'long',year:'numeric'})),btn('التالي',()=>{month=new Date(y,m+1,1);draw()}));
+  ['أحد','اثن','ثلا','أربع','خمي','جمعة','سبت'].forEach(d=>g.append(el('small',d)));
+  for(let i=0;i<new Date(y,m,1).getDay();i++)g.append(el('span'));
+  for(let d=1;d<=new Date(y,m+1,0).getDate();d++){
+   const k=iso(new Date(y,m,d)),has=items.some(x=>x.date===k&&!x.deleted&&!x.arch);
+   g.append(btn(d,()=>{day=k;edit=null;draw()},(k===day?'on ':'')+(has?'has':'')));
+  }
+  F.append(head,g);
+ }
+ if(['cal','note','doc'].includes(tab)||edit){
+  const t=el('input'),b=el('textarea'),r=el('div','','row');
+  t.placeholder=tab==='doc'?'اسم الملف':'العنوان';b.placeholder=tab==='cal'?'اكتب ليوم '+day:'اكتب هنا…';
+  t.value=edit?.title||'';b.value=edit?.body||'';
+  const ext=el('select');['txt','md','html','csv','js','py','json','css','kt','java','sh','xml'].forEach(v=>ext.append(el('option',v)));
+  if(tab==='doc'&&!edit)r.append(ext);
+  r.append(btn(edit?'حفظ التعديل':'حفظ',async()=>{
+   if(!t.value.trim()&&!b.value.trim())return say('اكتب عنواناً أو نصاً أولاً.');
+   const x=edit||make(tab==='cal'?'note':tab,{date:tab==='cal'?day:iso(new Date())});
+   x.title=t.value.trim()||'بدون عنوان';x.body=b.value;
+   if(!edit&&tab==='doc')x.title+='.'+ext.value;
+   if(await put(x)){edit=null;say('تم الحفظ');draw()}
+  },'main'));
+  if(edit)r.append(btn('إلغاء',()=>{edit=null;draw()}));
+  F.append(t,b,r);
+ }
+ const r=el('div','','row');
+ if(tab==='file')r.append(picker('استيراد ملفات','',f=>addFiles(f,'file')),el('small','أو الصق ملفاً أو نصاً في الصفحة'));
+ if(tab==='img')r.append(picker('إضافة صور','image/*',f=>addFiles(f,'img')));
+ if(tab==='bin'){
+  const s=el('select');[[7,'بعد 7 أيام'],[30,'بعد 30 يوماً'],[90,'بعد 90 يوماً'],[0,'لا تحذف تلقائياً']].forEach(([v,n])=>{const o=el('option',n);o.value=v;s.append(o)});
+  s.value=days;s.onchange=async()=>{days=+s.value;try{localStorage.setItem('days',days)}catch(e){}await purge();draw()};
+  r.append(el('small','الحذف النهائي:'),s,sure('إفراغ السلة',async()=>{for(const x of items.filter(x=>x.deleted))await del(x)}));
+ }
+ F.append(r);
+}
+
+function list(){
+ const L=$('list'),q=$('q').value.trim().toLowerCase();L.textContent='';
+ if(['me','set','vault','about'].includes(tab)&&!q)return;
+ const shown=items.filter(x=>{
+  if(x.id==='vault'||(tab==='bin'?!x.deleted:x.deleted))return false;
+  if(q)return (x.title+' '+x.body+' '+x.date).toLowerCase().includes(q)&&(tab==='bin'||tab==='arc'?tab==='bin'||x.arch:!x.arch);
+  if(tab==='bin')return true;
+  if(tab==='arc')return x.arch;
+  return !x.arch&&(tab==='cal'?x.date===day:x.type===tab);
+ }).reverse();
+ if(!shown.length)L.append(el('small',q?'لا نتائج للبحث.':'لا يوجد شيء هنا بعد.'));
+ for(const x of shown){
+  const c=el('div','','card'),r=el('div','','row');
+  c.append(el('b',x.title),el('br'),el('small',x.date));
+  if(x.blob?.type.startsWith('image/')){const i=el('img');i.src=URL.createObjectURL(x.blob);i.onload=()=>URL.revokeObjectURL(i.src);i.alt=x.title;c.append(i)}
+  if(x.body){const d=el('div',x.body);d.dir='auto';d.style.cssText='max-height:240px;overflow:auto';c.append(d)}
+  if(x.blob&&!x.blob.type.startsWith('image/')&&!/\.(zip|rar|7z|pdf|apk|docx?|xlsx?|mp\d)$/i.test(x.title))r.append(btn('نسخ المحتوى',async()=>{try{await navigator.clipboard.writeText(await x.blob.text());say('تم النسخ')}catch(e){say('تعذر النسخ')}}));
+  if(x.deleted)r.append(btn('استعادة',async()=>{delete x.deleted;await put(x);draw()}),sure('حذف نهائي',()=>del(x)));
+  else{
+   if(!x.blob)r.append(btn('تعديل',()=>{edit=x;draw();scrollTo(0,0)}),btn('نسخ',()=>navigator.clipboard.writeText(x.body).then(()=>say('تم النسخ'),()=>say('تعذر النسخ'))));
+   r.append(btn('تصدير',()=>save(x.blob||x.type==='doc'?x.title:x.title+'.txt',x.blob||new Blob([x.body],{type:'text/plain'}))),
+    btn(x.arch?'إلغاء الأرشفة':'أرشفة',async()=>{x.arch=!x.arch;await put(x);draw()}),
+    btn('حذف',async()=>{x.deleted=Date.now();await put(x);say('نُقل إلى السلة');draw()}));
+  }
+  c.append(r);L.append(c);
+ }
+ if(tab==='arc'){
+  const r=el('div','','row');
+  r.append(btn('تصدير نسخة (غير مشفرة)',async()=>save('mudawana-backup.json',new Blob([await dump()]))),
+   picker('استيراد نسخة','.json',async([f])=>{try{await load(await f.text())}catch(e){say('ملف غير صالح.')}}));
+  L.append(r);
+ }
+}
+function draw(){
+ const N=$('nav');N.textContent='';
+ for(const k in tabs){const b=btn('',()=>{tab=k;edit=null;say('');draw()},k===tab?'on':'');b.append(el('span',icons[k]),tabs[k]);N.append(b)}
+ form();list();
+}
+async function purge(){if(days)for(const x of items.filter(x=>x.deleted&&Date.now()-x.deleted>days*864e5))await del(x)}
+$('q').oninput=list;
+addEventListener('paste',async e=>{
+ if(tab!=='file'||e.target.matches('input,textarea'))return;
+ const f=[...e.clipboardData.files],t=e.clipboardData.getData('text');
+ if(f.length)addFiles(f,'file');else if(t){await put(make('file',{title:'نص ملصق',body:t}));draw()}
+});
+apply();
+if(!window.claude&&'serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js');
+(async()=>{
+ try{
+  db=await new Promise((ok,no)=>{const r=indexedDB.open('mudawana',1);r.onupgradeneeded=()=>r.result.createObjectStore('i',{keyPath:'id'});r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+  items=await tx('readonly',s=>s.getAll());await purge();
+ }catch(e){say('التخزين غير متاح في هذا المتصفح؛ لن يُحفظ ما تكتبه.')}
+ draw();
+})();
+</script>
+</body>
+</html>
